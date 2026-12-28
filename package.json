@@ -8,7 +8,7 @@
     "test": "node test/run-tests.mjs",
     "verify": "node verify-build.mjs"
   },
-  "devDependencies": {
+  "dependencies": {
     "@electron/asar": "4.3.2",
     "7z-bin": "26.6.0"
   }

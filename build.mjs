@@ -82,8 +82,8 @@ async function ensureDeps() {
   // 优先走 lockfile 精确安装（若仓库带 package-lock.json），保证构建依赖版本可复现
   const hasLock = fs.existsSync(path.join(ROOT, 'package-lock.json'));
   const args = hasLock
-    ? ['ci', '--no-audit', '--no-fund']
-    : ['install', '--no-save', '--no-audit', '--no-fund', '@electron/asar@4.3.2', '7z-bin@26.6.0'];
+    ? ['ci', '--include=dev', '--no-audit', '--no-fund']
+    : ['install', '--no-save', '--include=dev', '--no-audit', '--no-fund', '@electron/asar@4.3.2', '7z-bin@26.6.0'];
   run(npm, args, { cwd: ROOT });
 }
 
