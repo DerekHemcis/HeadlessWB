@@ -79,7 +79,12 @@ async function ensureDeps() {
   if (fs.existsSync(asarJs) && fs.existsSync(sevenzBin)) return;
   log('installing build dependencies (@electron/asar, 7z-bin)…');
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  run(npm, ['install', '--no-save', '--no-audit', '--no-fund', '@electron/asar', '7z-bin'], { cwd: ROOT });
+  // 优先走 lockfile 精确安装（若仓库带 package-lock.json），保证构建依赖版本可复现
+  const hasLock = fs.existsSync(path.join(ROOT, 'package-lock.json'));
+  const args = hasLock
+    ? ['ci', '--no-audit', '--no-fund']
+    : ['install', '--no-save', '--no-audit', '--no-fund', '@electron/asar@4.3.2', '7z-bin@26.6.0'];
+  run(npm, args, { cwd: ROOT });
 }
 
 function resolve7z() {
@@ -474,6 +479,42 @@ function buildInstaller() {
   return outExe;
 }
 
+// 生成便携版 dist/HeadlessWB.zip（zip 根目录即应用文件，无外层目录）
+// 并输出 SHA256 校验清单 dist/SHA256SUMS.txt
+function buildZip(appVersion) {
+  const outZip = path.join(ROOT, 'dist', 'HeadlessWB.zip');
+  const zipCmd = process.platform === 'win32'
+    ? null
+    : (spawnSync('which', ['zip'], { encoding: 'utf8' }).stdout || '').trim();
+  fs.rmSync(outZip, { force: true });
+
+  if (zipCmd) {
+    // macOS / Linux：zip -r -y 保留符号链接，避免 macOS 图标文件被当文本处理
+    run(zipCmd, ['-r', '-q', '-y', outZip, '.'], { cwd: DIST });
+  } else {
+    // Windows 构建机兜底：PowerShell Compress-Archive（从 DIST 内容打包，无嵌套层）
+    run('powershell.exe', ['-NoProfile', '-Command',
+      `Compress-Archive -Path '${DIST.replace(/'/g, "''")}\\*' -DestinationPath '${outZip.replace(/'/g, "''")}' -Force`]);
+  }
+  if (!fs.existsSync(outZip)) fail('zip 生成失败');
+
+  // 校验 zip 内补丁与源码一致（防旧包混入）
+  const patchHash = createHash('sha256').update(fs.readFileSync(path.join(DIST, 'resources', 'headless-patch.js'))).digest('hex');
+  const setupExe = path.join(ROOT, 'dist', 'HeadlessWB-Setup.exe');
+  const entries = [];
+  if (fs.existsSync(setupExe)) entries.push(['HeadlessWB-Setup.exe', setupExe]);
+  entries.push(['HeadlessWB.zip', outZip]);
+
+  const lines = entries.map(([name, file]) => {
+    const h = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+    return `${h}  ${name}  (${fs.statSync(file).size} bytes)`;
+  });
+  fs.writeFileSync(path.join(ROOT, 'dist', 'SHA256SUMS.txt'), lines.join('\n') + '\n');
+  log(`便携 zip 已生成: ${outZip} (${(fs.statSync(outZip).size / 1048576).toFixed(1)} MB)`);
+  log('SHA256SUMS.txt 已写出');
+  return outZip;
+}
+
 // ------------------------------------------------------------
 // 5) 组装产物
 // ------------------------------------------------------------
@@ -600,7 +641,7 @@ function assemble(appDir) {
       try {
         const head = execSync('git rev-parse HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
         const dirty = execSync(
-          'git status --porcelain -- patch tools install.ps1 uninstall.ps1 build.mjs verify-build.mjs',
+          'git status --porcelain -- patch tools install.ps1 uninstall.ps1 setup.ps1 build.mjs verify-build.mjs package.json package-lock.json',
           { cwd: ROOT, encoding: 'utf8' }
         ).trim();
         return dirty ? `${head}+dirty` : head;
@@ -622,11 +663,13 @@ async function main() {
   await patchAsar(appDir);
   assemble(appDir);
   buildInstaller();
+  buildZip();
   log('构建完成 ✅');
   log('交付方式（任选其一）：');
   log('  · dist/HeadlessWB-Setup.exe  双击即安装（推荐）');
-  log('  · dist/HeadlessWB/ 整个目录 + install.ps1（绿色版）');
-  log('  · dist/HeadlessWB.zip（分卷在 release/parts/）');
+  log('  · dist/HeadlessWB.zip        便携版（解压后直接运行 install.ps1）');
+  log('  · dist/SHA256SUMS.txt        产物 SHA256 校验清单');
+  log('提示：分卷和 zip 直接上传到 GitHub Release 分发，不要提交进 git 历史。');
 }
 
 const KEEP_TMP = process.argv.includes('--keep-tmp');

@@ -125,23 +125,19 @@ Get-Content "$env:USERPROFILE\.workbuddy\logs\headlesswb\patch.log" -Encoding UT
 
 ---
 
-## 八、如果你只有分卷（没有完整 exe）
+## 八、便携版（免安装器）
 
-仓库 `release/setup-parts/` 下有 5 个分卷（每个 ≤90MB，避开 GitHub 100MB 限制）。
+如果不想跑安装器，GitHub Release `v5.11.3` 里也有 **`HeadlessWB.zip`**：
 
-```powershell
-$C = '86e4cdf'
-$R = "https://raw.githubusercontent.com/DerekHemcis/HeadlessWB/$C"
-$D = 'C:\Users\xuesh\hw-setup'
-New-Item -ItemType Directory -Path $D -Force | Out-Null
+1. 下载并解压到一个固定位置（例如 `C:\Users\<你>\HeadlessWB`，路径别太深层）
+2. 在解压目录里运行：
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+   ```
 
-foreach ($s in @('aa','ab','ac','ad','ae')) {
-  curl.exe -L --retry 10 --retry-all-errors -C - -o "$D\HeadlessWB-Setup.exe.part-$s" "$R/release/setup-parts/HeadlessWB-Setup.exe.part-$s"
-}
-curl.exe -L -o "$D\join-setup-parts.ps1" "$R/release/join-setup-parts.ps1"
+---
 
-# 合并（脚本内自带大小 + SHA256 校验）
-& 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' -NoProfile -ExecutionPolicy Bypass -File "$D\join-setup-parts.ps1"
-```
+## 九、无法访问 Release 单文件时
 
-合并后得到 `$D\HeadlessWB-Setup.exe`，双击安装。
+仓库 git 历史里早期提交（如 `86e4cdf` 之前的 `release/parts/` 与 `release/setup-parts/`）保留了当时的分卷副本，但不保证与最新源码同步。
+**推荐做法始终是直接从 [Releases](https://github.com/DerekHemcis/HeadlessWB/releases) 下载 `HeadlessWB-Setup.exe` 或 `HeadlessWB.zip`**，或克隆本仓库运行 `node build.mjs` 自行构建（构建后会在 `dist/SHA256SUMS.txt` 输出哈希供核对）。

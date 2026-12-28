@@ -7,3 +7,9 @@ vendor/
 .DS_Store
 
 .loop-state.json
+
+# 大二进制产物一律走 GitHub Releases，不进 git 历史
+release/parts/
+release/setup-parts/
+release/*.zip
+release/*.exe

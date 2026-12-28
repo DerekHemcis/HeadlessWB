@@ -1,0 +1,15 @@
+{
+  "name": "headlesswb",
+  "version": "5.11.3",
+  "private": true,
+  "description": "Headless, stealth build pipeline for WorkBuddy Windows client",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/run-tests.mjs",
+    "verify": "node verify-build.mjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.2",
+    "7z-bin": "26.6.0"
+  }
+}

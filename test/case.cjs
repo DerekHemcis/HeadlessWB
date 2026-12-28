@@ -10,6 +10,7 @@ const os = require('os');
 // 隔离日志目录，不污染真实 ~/.workbuddy
 const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'hb-test-'));
 process.env.USERPROFILE = fakeHome;
+if (process.argv.includes('--fiber')) process.argv.push('--login');
 
 const argv = process.argv.slice(2);
 const mode = argv[0] || '--headless';
@@ -44,7 +45,28 @@ class MockBrowserWindow {
     this.destroyed = false;
     this.webContents = {
       isDestroyed: () => false,
-      executeJavaScript: (js, b) => Promise.resolve(JSON.stringify({ r: 'clicked:登录', diag: { href: 'app://index.html#/login', ready: 'complete', title: 'WorkBuddy', total: 1234, texts: ['登录','同意并继续'] } })),
+      executeJavaScript(js, b) {
+        const text = String(js);
+        // --fiber 场景：preflight 返回未登录、probe 返回 ready、普通点击返回 clicked 但不触发跳转，fiber 被调用时置位并跳转
+        if (mode === '--fiber') {
+          if (text.indexOf('var snap = ') >= 0 && text.indexOf('hasLoginBtn') >= 0) {
+            return Promise.resolve(JSON.stringify({ snap: false, hasLoginBtn: true, workbench: false }));
+          }
+          if (text.indexOf('__reactProps$') >= 0) {
+            this._fiberCalled = (this._fiberCalled || 0) + 1;
+            mockShell._open++; mockShell._opened.push('https://www.workbuddy.cn/login?state=fiber');
+            return Promise.resolve(JSON.stringify({ r: 'fiber:onClick-called' }));
+          }
+          if (text.indexOf('probe') === -1 && text.indexOf('.login-view__button') >= 0 && text.indexOf('diag') >= 0) {
+            return Promise.resolve(JSON.stringify({ r: 'clicked:登录', diag: { href: 'app://index.html#/login', ready: 'complete', total: 1234, texts: ['登录'], pt: { x: 100, y: 100, w: 100 } } }));
+          }
+          if (text.indexOf('ready: ready') >= 0) {
+            return Promise.resolve(JSON.stringify({ ready: true, els: 900 }));
+          }
+          return Promise.resolve('{}');
+        }
+        return Promise.resolve(JSON.stringify({ r: 'clicked:登录', diag: { href: 'app://index.html#/login', ready: 'complete', title: 'WorkBuddy', total: 1234, texts: ['登录','同意并继续'] } }));
+      },
       once: () => {},
       on: () => {},
       _muted: false,
@@ -267,6 +289,19 @@ setTimeout(() => {
       return;
     }
 
+    if (mode === '--fiber') {
+      // 确保补丁能拿到一个 live window
+      if (!mockElectron.BrowserWindow.getAllWindows().length) new electron.BrowserWindow({});
+      const before = (mockShell._opened || []).length;
+      setTimeout(() => {
+        // 6s 的 fiber 定时器在 FAST 模式下约 300ms 触发，这里给足 2500ms 观察
+        const wins = electron.BrowserWindow.getAllWindows();
+        const calls = wins.reduce((n, w) => n + (w.webContents._fiberCalled || 0), 0);
+        assert('fiber fallback ran when DOM click did not open login', calls >= 1);
+        finish();
+      }, 2500);
+      return;
+    }
     finish();
   } catch (e) {
     console.error('case crashed:', e);

@@ -102,20 +102,22 @@ Get-Content "$env:USERPROFILE\.workbuddy\logs\headlesswb\patch.log" -Encoding UT
 
 ## 从源码构建
 
-需要 **Node 18+** 与网络。在 macOS/Linux 上构建，产物面向 Windows。
+需要 **Node 22.12+** 与网络。在 macOS/Linux 上构建，产物面向 Windows。
 
 ```bash
-node build.mjs                  # 下载官方包 → 打补丁 → 重打包 → 生成安装器
+npm ci                         # 安装锁定版本的构建依赖
+node build.mjs                  # 下载官方包 → 打补丁 → 重打包 → 生成安装器和便携 zip
 node build.mjs --force-download # 强制拉取官方最新版
 node verify-build.mjs           # 六步验证
 ```
 
-产物：
+产物（大二进制通过 [GitHub Releases](https://github.com/DerekHemcis/HeadlessWB/releases) 分发，不进 git）：
 
 ```
 dist/HeadlessWB/            绿色版目录
-dist/HeadlessWB.zip         绿色版压缩包（分卷在 release/parts/）
-dist/HeadlessWB-Setup.exe   单文件安装器（7z SFX，分卷在 release/setup-parts/）
+dist/HeadlessWB.zip         绿色版压缩包
+dist/HeadlessWB-Setup.exe   单文件安装器（7z SFX）
+dist/SHA256SUMS.txt         产物 SHA-256 校验清单
 ```
 
 ### 构建做了什么

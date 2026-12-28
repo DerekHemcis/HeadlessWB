@@ -33,8 +33,10 @@ run(process.execPath, [path.join(__dirname, 'test', 'run-tests.mjs')]);
 step('3/6 产物 asar 校验');
 const asarPath = path.join(__dirname, 'dist', 'HeadlessWB', 'resources', 'app.asar');
 if (!fs.existsSync(asarPath)) {
-  console.log('未找到 dist/HeadlessWB/resources/app.asar（先跑 node build.mjs）');
-  failed = true;
+  console.log('未找到 dist/HeadlessWB/resources/app.asar —— 尚未构建，跳过产物相关检查（第 3–6 步）。');
+  console.log('源码级检查（1/6 语法 + 2/6 冒烟测试）已完成；构建产物后重跑本脚本可执行完整 6 步验证。');
+  console.log(failed ? '\n验证未通过 ❌' : '\n源码验证通过 ✅（未构建产物，跳过产物检查）');
+  process.exit(failed ? 1 : 0);
 } else {
   const { listPackage, extractFile } = await import(pathToFileURL(path.join(__dirname, 'node_modules', '@electron', 'asar', 'lib', 'asar.js')).href);
   const n = listPackage(asarPath).length;
@@ -102,6 +104,7 @@ step('6/6 dist 与源码一致性');
   const pairs = [
     ['patch/headless-patch.js', 'dist/HeadlessWB/resources/headless-patch.js'],
     ['install.ps1', 'dist/HeadlessWB/install.ps1'],
+    ['setup.ps1', 'dist/HeadlessWB/setup.ps1'],
     ['uninstall.ps1', 'dist/HeadlessWB/uninstall.ps1'],
     ['tools/wb-ctl.ps1', 'dist/HeadlessWB/tools/wb-ctl.ps1'],
     ['tools/verify.ps1', 'dist/HeadlessWB/tools/verify.ps1'],

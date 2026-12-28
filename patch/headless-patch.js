@@ -916,14 +916,19 @@
           clickedOnce.v = true;
           log(`login: 登录卡片已挂载（probe #${probeCount}），开始点击`);
           clickLogin(true);
-        } else {
-          // 点击后仍无跳转 → 用 fiber 直调 onClick 再试（最强兜底）
+        }
+      });
+    };
+
+    // 点击后仍无跳转 → 用 fiber 直调 onClick 再试（最强兜底）
+    // 必须放在 probe 外部：条件为「已尝试点击（clickedOnce.v）但 loginSucceeded() 未发生」
+    // 之前误放在 probe 的 else（未就绪）分支里，导致这段兜底永远不会触发。
     const fiberFallback = () => {
-      if (flowAborted()) return;
+      if (flowAborted() || !clickedOnce.v) return;
       log('login: DOM click 未触发跳转，尝试 fiber 直调 onClick');
       runJsInWindow(FIBER_CLICK_JS).then(r => {
         log('  fiber ->', prettyOneLine(r));
-        setTimeout(() => { if (loginSucceeded()) onLoginSuccess(); }, at(2500));
+        setTimeout(() => { if (!flowAborted() && loginSucceeded()) onLoginSuccess(); }, at(2500));
       });
     };
     [6000, 16000, 26000, 40000].forEach((ms, i) => setTimeout(() => {
@@ -931,11 +936,6 @@
       log(`fiber fallback #${i + 1}`);
       fiberFallback();
     }, at(ms)));
-
-
-        }
-      });
-    };
 
     const clickLogin = (first) => {
       if (flowAborted()) return;

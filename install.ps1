@@ -66,7 +66,7 @@ if ($alive) {
   Write-Host '      常见原因：被杀软拦截、解压不完整、原版 WorkBuddy 抢单实例锁'
   if (Test-Path $logFile) {
     Write-Host "      补丁日志最后 20 行（$logFile）："
-    Get-Content $logFile -Tail 20 | ForEach-Object { Write-Host "        $_" }
+    Get-Content $logFile -Encoding UTF8 -Tail 20 | ForEach-Object { Write-Host "        $_" }
   } else {
     Write-Host "      未生成补丁日志（$logFile），说明补丁没被加载，重试用 deploy.ps1 完整重装"
   }

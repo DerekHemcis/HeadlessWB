@@ -11,6 +11,7 @@ anything becomes visible is a single browser tab during sign-in.
 > **Download:** [Releases → v5.11.3](https://github.com/DerekHemcis/HeadlessWB/releases/tag/v5.11.3)
 >
 > **Install:** download `HeadlessWB-Setup.exe` (~392 MB) and **double-click it**. Done.
+> Portable alternative: download `HeadlessWB.zip` from Releases and run `install.ps1` inside it.
 
 ---
 
@@ -104,10 +105,11 @@ output is not visible from a terminal.
 
 ## Build from source
 
-Requires **Node 18+** and network access. Builds on macOS/Linux; the artifact targets Windows.
+Requires **Node 22.12+** (`@electron/asar` 4.x minimum) and network access. Builds on macOS/Linux; the artifact targets Windows.
 
 ```bash
-node build.mjs                  # download official installer → patch → repack → build installer
+npm ci                         # install locked build dependencies (@electron/asar, 7z-bin)
+node build.mjs                  # download official installer → patch → repack → build Setup.exe + zip
 node build.mjs --force-download # always fetch the newest official release
 node verify-build.mjs           # 6-step verification
 ```
@@ -116,9 +118,13 @@ Outputs:
 
 ```
 dist/HeadlessWB/            portable app directory
-dist/HeadlessWB.zip         portable archive (split into release/parts/)
-dist/HeadlessWB-Setup.exe   single-file installer (7z SFX, split into release/setup-parts/)
+dist/HeadlessWB.zip         portable archive (release asset, not tracked in git)
+dist/HeadlessWB-Setup.exe   single-file installer (7z SFX, release asset)
+dist/SHA256SUMS.txt         SHA-256 checksums of the two release files
 ```
+
+Prebuilt binaries are published on [GitHub Releases](https://github.com/DerekHemcis/HeadlessWB/releases)
+rather than committed into git history.
 
 ### What the build does
 
@@ -200,7 +206,7 @@ HeadlessWB/
 │   ├── acceptance-checklist.md
 │   ├── razor-test-procedure.md
 │   └── specs/…-design.md         design document + every issue found on real hardware
-└── release/                      split archives for GitHub (90 MB parts)
+├── package.json / package-lock.json  pinned build dependencies (npm ci)
 ```
 
 ---
