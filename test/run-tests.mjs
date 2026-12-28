@@ -27,6 +27,7 @@ for (const mode of modes) {
     const homeLine = (r.stdout || '').split('\n').find(l => l.startsWith('FAKEHOME='));
     if (homeLine) {
       const fakeHome = homeLine.slice('FAKEHOME='.length).trim();
+      try { fs.rmSync(fakeHome, { recursive: true, force: true }); } catch (e) {}
       const statusFile = path.join(fakeHome, '.workbuddy', 'logs', 'headlesswb', 'status.json');
       const ok = fs.existsSync(statusFile);
       results.push({ name: 'status.json written for GUI-subsystem exe', ok });

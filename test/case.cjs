@@ -156,6 +156,7 @@ const electron = require('electron');
 
 const finish = () => {
   console.log(JSON.stringify({ mode, results }));
+  try { fs.rmSync(fakeHome, { recursive: true, force: true }); } catch (e) {}
   process.exit(process.exitCode || 0);
 };
 
