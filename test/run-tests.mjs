@@ -21,13 +21,14 @@ for (const mode of modes) {
   const last = lines.length ? lines[lines.length - 1] : '{}';
   let parsed = {};
   try { parsed = JSON.parse(last); } catch (e) {}
+  let homeLineCleanup = null;
   const results = Array.isArray(parsed.results) ? parsed.results : [];
   // --status 模式：校验 status.json 确实被写出（Windows GUI 子系统看不到 stdout，靠它）
   if (mode === '--status') {
     const homeLine = (r.stdout || '').split('\n').find(l => l.startsWith('FAKEHOME='));
+    if (homeLine) homeLineCleanup = homeLine.slice('FAKEHOME='.length).trim();
     if (homeLine) {
       const fakeHome = homeLine.slice('FAKEHOME='.length).trim();
-      try { fs.rmSync(fakeHome, { recursive: true, force: true }); } catch (e) {}
       const statusFile = path.join(fakeHome, '.workbuddy', 'logs', 'headlesswb', 'status.json');
       const ok = fs.existsSync(statusFile);
       results.push({ name: 'status.json written for GUI-subsystem exe', ok });
@@ -41,6 +42,7 @@ for (const mode of modes) {
       results.push({ name: 'FAKEHOME reported', ok: false });
     }
   }
+  if (homeLineCleanup) { try { fs.rmSync(homeLineCleanup, { recursive: true, force: true }); } catch (e) {} }
   const bad = results.filter(x => !x.ok);
   console.log(`\n=== ${mode} (exit ${r.status}) ===`);
   for (const x of results) console.log(`  ${x.ok ? 'PASS' : 'FAIL'}  ${x.name}`);
